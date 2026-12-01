@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="my習慣">
+<meta name="theme-color" content="#fff8ec">
+<title>my習慣</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+  /* 色と形は、設計図の「8. デザイン」（案C）で決めた値 */
+  :root {
+    --bg:#fff8ec; --card:#ffffff; --bar:#ffefd3; --line:#a97f4e; --soft-line:#f0d9b5;
+    --text:#3b2a1a; --sub:#664d36; --main:#b8400e; --on-main:#ffffff; --ok:#1a6b50;
+    --toast:#3b2a1a; --toast-text:#ffffff; --toast-link:#ffd08a; --mark-text:#ffffff;
+    --r:22px; --br:999px;
+  }
+  /* 習慣の色（--c は文字・丸・印、--soft はチェックした枠の背景） */
+  .color-0 { --c:#b03e0c; --soft:#fdeadf; }
+  .color-1 { --c:#1a6b50; --soft:#e0f3ec; }
+  .color-2 { --c:#3157ad; --soft:#e6ecfa; }
+  .color-3 { --c:#8a3ea8; --soft:#f5e9fa; }
+  .color-4 { --c:#ab2858; --soft:#fce8ef; }
+  .color-5 { --c:#755600; --soft:#f8eecb; }
+  .color-6 { --c:#0f667b; --soft:#dff1f5; }
+  .color-7 { --c:#575c1d; --soft:#eff0d8; }
+
+  /* 文字の大きさは iPhone の設定に合わせ、書体だけを変える（ほかの大きさは rem で決める） */
+  html { font:-apple-system-body; -webkit-text-size-adjust:100%; }
+  html, body { margin:0; background:var(--bg); color:var(--text);
+               font-family:-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif; }
+  *, *::before, *::after { box-sizing:border-box; }
+  body { line-height:1.5; }
+  #app { max-width:560px; margin:0 auto; padding:16px;
+         padding-top:max(16px, env(safe-area-inset-top)); padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+  h1 { font-size:1.25rem; margin:0; overflow-wrap:anywhere; }
+  p { margin:12px 0; }
+  button, input { font:inherit; color:inherit; }
+  button { min-height:44px; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--main); outline-offset:2px; }
+  button:disabled { opacity:.6; cursor:default; }
+  .btn { border:1px solid var(--line); background:var(--card); border-radius:var(--br); padding:8px 16px; overflow-wrap:anywhere; }
+  .btn.main { background:var(--main); color:var(--on-main); border-color:var(--main); font-weight:700; }
+  .stack { display:grid; gap:10px; margin:16px 0; }
+  .note { font-size:.875rem; color:var(--sub); }
+  .error { color:var(--main); font-weight:700; margin:6px 0; }
+  .error:empty { margin:0; }
+
+  .head { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-height:44px; margin-bottom:14px; }
+  .head h1 { flex:1 1 auto; }
+  .goal { font-size:.875rem; color:var(--sub); }
+  .goal.done { color:var(--ok); font-weight:700; }
+
+  .habit { width:100%; min-height:56px; display:flex; align-items:center; gap:12px; text-align:left; padding:7px 12px;
+           margin:0 0 8px; border:1.5px solid var(--soft-line); border-radius:var(--r); background:var(--card); }
+  .habit.run { min-height:64px; }
+  .habit .text { flex:1; min-width:0; }
+  .habit .line { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:0 8px; }
+  .habit .name { color:var(--c); font-weight:700; min-width:0; overflow-wrap:anywhere; }
+  .habit .week { font-size:.8125rem; color:var(--sub); }
+  .habit .km { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; font-size:.8125rem; color:var(--sub);
+               font-variant-numeric:tabular-nums; }
+  .habit .km b { color:var(--c); }
+  .habit .km strong { color:var(--text); font-size:1rem; }
+  .habit .dot { width:30px; height:30px; flex:none; border:2px solid var(--c); border-radius:50%;
+                display:grid; place-items:center; font-size:16px; line-height:1; font-weight:700; color:var(--mark-text); }
+  .habit.on { background:var(--soft); border-color:var(--c); }
+  .habit.on .dot { background:var(--c); }
+  .habit.on .dot::after { content:"✓"; }
+
+  .habit .name:only-child { flex:1; }
+  .distance { margin:0 12px 16px; }
+
+  /* 下の［今日］［カレンダー］ */
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:3; background:var(--bar); border-top:1px solid var(--soft-line);
+        padding-bottom:env(safe-area-inset-bottom); }
+  nav div { display:flex; max-width:560px; margin:0 auto; }
+  nav button { flex:1; min-width:0; min-height:58px; border:0; background:none; color:var(--sub); padding:4px; overflow-wrap:anywhere; }
+  nav button[aria-current] { color:var(--text); font-weight:700; box-shadow:inset 0 3px 0 var(--main); }
+
+  .head.month { justify-content:space-between; }
+  .head.month h1 { text-align:center; }
+  .calendar { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; text-align:center; }
+  .calendar .weekday { font-size:.8125rem; color:var(--sub); }
+  .calendar button { min-width:0; min-height:56px; padding:2px 0; border:0; border-radius:12px; background:none;
+                     display:flex; flex-direction:column; align-items:center; justify-content:flex-start; }
+  .calendar button:disabled { opacity:1; color:var(--sub); }
+  .calendar button[aria-current] { box-shadow:inset 0 0 0 2px var(--main); }
+  .calendar .number { font-size:.875rem; }
+  .marks { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:1px; max-width:100%; }
+  .mark { display:inline-grid; place-items:center; min-width:.8125rem; height:1rem; border-radius:4px; line-height:1;
+          font-size:.6875rem; background:var(--c); color:var(--mark-text); }
+  .rest { font-size:.625rem; }
+  .legend { list-style:none; margin:16px 0; padding:0; display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .legend li { display:flex; align-items:center; gap:6px; min-width:0; }
+  .legend li span:last-child { min-width:0; overflow-wrap:anywhere; }
+  .legend .mark { flex:none; }
+
+  .field { display:block; margin:12px 0 0; }
+  .field .label { display:block; font-size:.875rem; color:var(--sub); margin-bottom:4px; }
+  .field .in { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  input { font-size:max(1rem, 16px); width:7em; max-width:100%; min-height:44px; padding:6px 12px;
+          background:var(--card); border:1px solid var(--line); border-radius:14px; }
+
+  .head .title { flex:1; min-width:0; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0 10px; }
+  .head > .btn { flex:none; max-width:100%; padding:8px 14px; }
+  h2 { font-size:1.0625rem; margin:24px 0 8px; }
+  dialog h2 { margin-top:0; }
+  select { font:inherit; font-size:max(1rem, 16px); color:inherit; min-height:44px; max-width:100%; padding:6px 12px;
+           background:var(--card); border:1px solid var(--line); border-radius:14px; }
+  select:focus-visible { outline:3px solid var(--main); outline-offset:2px; }
+  .habits { list-style:none; margin:0; padding:0; }
+  .habits li { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:8px 0; border-bottom:1px solid var(--soft-line); }
+  .habits .mark { flex:none; min-width:1.875rem; height:1.875rem; border-radius:8px; font-size:1rem; }
+  .habits .about { flex:1 1 6rem; min-width:0; display:flex; flex-direction:column; overflow-wrap:anywhere; }
+  .habits .buttons { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+  .habits .btn { padding:8px 12px; }
+  input.wide { width:100%; }
+  /* ファイルを選ぶ欄は、見えないまま［バックアップを読み込む］の上に重ねる */
+  .file { position:relative; min-height:48px; display:grid; place-items:center; text-align:center; cursor:pointer; }
+  .file input { position:absolute; inset:0; width:100%; height:100%; padding:0; opacity:0; cursor:pointer; }
+  .file:focus-within { outline:3px solid var(--main); outline-offset:2px; }
+
+  /* 下に出る案内。枠を押せるように、案内のない所は押しても下に届く */
+  #toasts { position:fixed; left:12px; right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:4; pointer-events:none; }
+  .toast { max-width:536px; margin:0 auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+           gap:0 12px; min-height:52px; padding:4px 8px 4px 16px; border-radius:var(--r);
+           background:var(--toast); color:var(--toast-text); pointer-events:auto; }
+  .toast button { border:0; background:none; color:var(--toast-link); font-weight:700; text-decoration:underline; padding:0 10px; }
+  #fireworks { position:fixed; inset:0; width:100%; height:100%; z-index:6; pointer-events:none; }
+  #clear { position:fixed; left:24px; right:24px; top:40%; z-index:5; pointer-events:none; }
+  .clear { max-width:420px; margin:0 auto; padding:16px; border-radius:var(--r); background:var(--main); color:var(--on-main);
+           font-size:1.25rem; font-weight:700; text-align:center; }
+  .bump { animation:bump .25s ease-out; }
+  @keyframes bump { 50% { transform:scale(1.03); } }
+  dialog { width:min(420px, calc(100vw - 32px)); border:0; border-radius:var(--r); padding:20px; background:var(--bg); color:var(--text); }
+  dialog::backdrop { background:rgba(59, 42, 26, .5); }
+  dialog p { margin-top:0; overflow-wrap:anywhere; white-space:pre-line; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toasts" role="status"></div>
+<div id="clear" role="status"></div>
+<canvas id="fireworks" data-testid="fireworks" width="0" height="0" aria-hidden="true"></canvas>
+<script>
+"use strict";
+window.HC = {};
+
+// ---- 計算 ----
+// 日付は "YYYY-MM-DD" の文字、距離は m の整数で扱う
+HC.calc = (function () {
+  function pad(n) { return String(n).padStart(2, "0"); }
+
+  // 日付の足し引きは、時差の影響を受けないように UTC の上だけで行う
+  function toUtc(date) {
+    var p = date.split("-").map(Number);
+    return new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+  }
+  function fromUtc(d) {
+    return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+  }
+
+  // iPhone の時計に合わせた今日
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function addDays(date, n) {
+    var d = toUtc(date);
+    d.setUTCDate(d.getUTCDate() + n);
+    return fromUtc(d);
+  }
+  // 月曜を 0、日曜を 6 とする
+  function weekday(date) { return (toUtc(date).getUTCDay() + 6) % 7; }
+  function weekStart(date) { return addDays(date, -weekday(date)); }
+
+  // 入力した km を m にする。正しくなければ null（小数の計算をしないように、文字のまま分ける）
+  function parseKm(text) {
+    var half = String(text).trim().replace(/[０-９．]/g, function (c) {
+      return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+    });
+    var m = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(half);
+    if (!m) return null;
+    var meters = Number(m[1]) * 1000 + Number((m[2] || "").padEnd(2, "0")) * 10;
+    return meters >= 10 && meters <= 100000 ? meters : null;
+  }
+  function formatKm(meters) {
+    var dec = pad(Math.floor(meters % 1000 / 10));
+    return Math.floor(meters / 1000) + "." + (dec[1] === "0" ? dec[0] : dec);
+  }
+
+  function sum(checks) {
+    return checks.reduce(function (total, c) { return total + (c.distanceM || 0); }, 0);
+  }
+  function totalM(checks) { return sum(checks); }
+  function monthM(checks, month) {
+    return sum(checks.filter(function (c) { return c.date.slice(0, 7) === month; }));
+  }
+  function weekCount(checks, habitId, date) {
+    var from = weekStart(date), to = addDays(from, 6);
+    return checks.filter(function (c) {
+      return c.habitId === habitId && c.date >= from && c.date <= to;
+    }).length;
+  }
+  function dayCount(checks, date) {
+    return checks.filter(function (c) { return c.date === date; }).length;
+  }
+
+  // 月曜から並べる。1日の前は null
+  function monthCells(month) {
+    var cells = [], date = month + "-01";
+    for (var i = weekday(date); i > 0; i--) cells.push(null);
+    for (; date.slice(0, 7) === month; date = addDays(date, 1)) cells.push(date);
+    return cells;
+  }
+  // カレンダーの印。3つまでは全部、4つ以上なら2つと残りの数
+  function dayMarks(habits, checks, date) {
+    var ids = checks.filter(function (c) { return c.date === date; }).map(function (c) { return c.habitId; });
+    var list = habits.filter(function (h) { return ids.indexOf(h.id) >= 0; })
+      .sort(function (x, y) { return x.order - y.order; });
+    return list.length <= 3 ? { shown: list, rest: 0 } : { shown: list.slice(0, 2), rest: list.length - 2 };
+  }
+
+  // 見た目の1文字（いくつかの文字でできた絵文字も1文字と数える）
+  function chars(text) {
+    return Array.from(new Intl.Segmenter("ja", { granularity: "grapheme" }).segment(text),
+      function (x) { return x.segment; });
+  }
+  function firstChar(text) { return chars(text.trim())[0] || ""; }
+
+  // 入力やバックアップの決まり
+  function isWhole(n, min, max) { return Number.isInteger(n) && n >= min && n <= max; }
+  function isDistance(m) { return isWhole(m, 10, 100000) && m % 10 === 0; }
+  function isName(text) { return text === text.trim() && isWhole(chars(text).length, 1, 12); }
+  function isMark(text) { return text === text.trim() && chars(text).length === 1; }
+
+  return { isWhole: isWhole, isDistance: isDistance, isName: isName, isMark: isMark, today: today, addDays: addDays, weekStart: weekStart, parseKm: parseKm, formatKm: formatKm,
+           totalM: totalM, monthM: monthM, weekCount: weekCount, dayCount: dayCount,
+           monthCells: monthCells, dayMarks: dayMarks, chars: chars, firstChar: firstChar };
+})();
+
+// ---- 保存（iPhone の中の IndexedDB） ----
+HC.db = (function () {
+  var STORES = ["habits", "checks", "meta"], opening = null, asked = false;
+
+  function open() {
+    if (opening) return opening;
+    opening = new Promise(function (resolve, reject) {
+      var req = indexedDB.open("hanabi-check", 1);
+      req.onupgradeneeded = function () {
+        req.result.createObjectStore("habits", { keyPath: "id" });
+        req.result.createObjectStore("checks", { keyPath: "key" });
+        req.result.createObjectStore("meta", { keyPath: "key" });
+      };
+      req.onsuccess = function () {
+        var db = req.result;
+        // 接続が切れたら、次に使うときに開き直す
+        db.onclose = function () { opening = null; };
+        db.onversionchange = function () { db.close(); opening = null; };
+        resolve(db);
+      };
+      req.onerror = function () { reject(req.error); };
+    });
+    opening.catch(function () { opening = null; });
+    return opening;
+  }
+
+  // 接続が切れていたら、1回だけ開き直す（まだ何も書いていないので、やり直しても二重にならない）
+  async function begin(mode) {
+    try {
+      return (await open()).transaction(STORES, mode);
+    } catch (err) {
+      if (!err || err.name !== "InvalidStateError") throw err;
+      opening = null;
+      return (await open()).transaction(STORES, mode);
+    }
+  }
+
+  // まだ始めていなければ null
+  async function load() {
+    var tx = await begin("readonly");
+    return new Promise(function (resolve, reject) {
+      var habits = tx.objectStore("habits").getAll(), checks = tx.objectStore("checks").getAll();
+      var settings = tx.objectStore("meta").get("settings");
+      tx.oncomplete = function () {
+        resolve(settings.result ? {
+          habits: habits.result.sort(function (a, b) { return a.order - b.order; }),
+          checks: checks.result, settings: settings.result.value
+        } : null);
+      };
+      tx.onabort = tx.onerror = function () { reject(tx.error); };
+    });
+  }
+
+  // 全部書けたときだけ成功する。途中で失敗したら、何も変えない
+  async function write(change) {
+    var tx = await begin("readwrite");
+    await new Promise(function (resolve, reject) {
+      var failed = null;
+      tx.oncomplete = resolve;
+      tx.onabort = function () { reject(failed || tx.error || new Error("保存を中止しました")); };
+      try {
+        if (change.clear) STORES.forEach(function (name) { tx.objectStore(name).clear(); });
+        (change.putHabits || []).forEach(function (h) { tx.objectStore("habits").put(h); });
+        (change.deleteCheckKeys || []).forEach(function (k) { tx.objectStore("checks").delete(k); });
+        (change.putChecks || []).forEach(function (c) { tx.objectStore("checks").put(c); });
+        if (change.settings) tx.objectStore("meta").put({ key: "settings", value: change.settings });
+      } catch (e) {
+        failed = e;
+        tx.abort();
+      }
+    });
+    if (!asked && navigator.storage && navigator.storage.persist) {
+      asked = true; // 記録が消えにくくなるようにブラウザに頼む（断られても続ける）
+      navigator.storage.persist().catch(function () {});
+    }
+  }
+
+  return { load: load, write: write };
+})();
+
+// ---- 記録の操作 ----
+HC.act = (function () {
+  var calc = HC.calc, current = null, queue = Promise.resolve(), saving = new Set();
+
+  function need(ok, message) {
+    if (ok) return;
+    var err = new Error(message);
+    err.forUser = true; // 画面にそのまま出してよい文
+    throw err;
+  }
+  var isWhole = calc.isWhole, isDistance = calc.isDistance;
+  function keyOf(habitId, date) { return habitId + "|" + date; }
+  function findHabit(s, id) {
+    var habit = s && s.habits.find(function (h) { return h.id === id; });
+    need(habit, "習慣が見つかりません");
+    return habit;
+  }
+  function findCheck(s, key) { return s.checks.find(function (c) { return c.key === key; }); }
+  function visibleCount(habits) { return habits.filter(function (h) { return h.visible; }).length; }
+  function notFuture(date) { need(date <= calc.today(), "未来の日には記録できません"); }
+
+  async function load() {
+    current = await HC.db.load();
+    return current;
+  }
+
+  // 操作は1つずつ順番に行う。前の操作が失敗しても、次の操作はできる
+  function update(makeChange) {
+    var job = queue.then(async function () {
+      var change = makeChange(await HC.db.load());
+      if (!change) return load();
+      await HC.db.write(change);
+      try {
+        await load();
+      } catch (err) {
+        // 保存はできているので、「保存できませんでした」とは言わない
+        console.warn(err);
+        need(false, "保存しましたが、表示できませんでした。アプリを閉じて、もう一度開いてください");
+      }
+    });
+    queue = job.catch(function () {});
+    return job;
+  }
+
+  function start(courseM) {
+    return update(function (s) {
+      need(!s, "すでに始めています");
+      need(courseM === null || isDistance(courseM), "距離が正しくありません");
+      return {
+        putHabits: [
+          { id: "running", name: "ランニング", mark: "走", color: 0, order: 0, weeklyGoal: 2, visible: true, hasDistance: true },
+          { id: "stretch", name: "ストレッチ", mark: "伸", color: 1, order: 1, weeklyGoal: 4, visible: true, hasDistance: false }
+        ],
+        settings: { courseM: courseM, dailyGoal: 1, lastFireworksDate: null, lastExportDate: null }
+      };
+    });
+  }
+
+  // チェックをつける・取り消す。options は { from: "today" か "calendar", courseM: 初めて距離を決めるとき }
+  async function toggle(habitId, date, options) {
+    var key = keyOf(habitId, date), result = null;
+    if (saving.has(key)) return { type: "busy", check: null, celebrate: false };
+    saving.add(key);
+    try {
+      await update(function (s) {
+        var habit = findHabit(s, habitId), old = findCheck(s, key), settings = Object.assign({}, s.settings);
+        notFuture(date);
+        if (old) {
+          result = { type: "unchecked", check: old, celebrate: false };
+          return { deleteCheckKeys: [key] };
+        }
+        if (habit.hasDistance && options.courseM !== undefined) settings.courseM = options.courseM;
+        if (habit.hasDistance && settings.courseM === null) {
+          result = { type: "needDistance", check: null, celebrate: false };
+          return null;
+        }
+        need(!habit.hasDistance || isDistance(settings.courseM), "距離が正しくありません");
+        var check = { key: key, habitId: habitId, date: date, distanceM: habit.hasDistance ? settings.courseM : null };
+        var today = calc.today();
+        var celebrate = options.from === "today" && date === today
+          && calc.dayCount(s.checks, date) + 1 >= settings.dailyGoal
+          && settings.lastFireworksDate !== today;
+        if (celebrate) settings.lastFireworksDate = today;
+        result = { type: "checked", check: check, celebrate: celebrate };
+        return { putChecks: [check], settings: settings };
+      });
+      return result;
+    } finally {
+      saving.delete(key);
+    }
+  }
+
+  // 取り消したチェックを、距離も含めて元に戻す（花火は上げない）
+  async function restoreCheck(check) {
+    var restored = false;
+    await update(function (s) {
+      findHabit(s, check.habitId);
+      if (findCheck(s, check.key)) return null;
+      restored = true;
+      return { putChecks: [check] };
+    });
+    return restored;
+  }
+
+  function setDistance(date, distanceM) {
+    return update(function (s) {
+      notFuture(date);
+      need(isDistance(distanceM), "距離が正しくありません");
+      var old = findCheck(s, keyOf("running", date));
+      need(old, "ランニングの記録がありません");
+      return { putChecks: [Object.assign({}, old, { distanceM: distanceM })] };
+    });
+  }
+
+  async function saveHabit(input) {
+    var saved = null;
+    await update(function (s) {
+      var name = String(input.name).trim(), mark = String(input.mark).trim();
+      need(calc.isName(name), "名前は1〜12文字で入れてください");
+      need(!s.habits.some(function (h) { return h.name === name && h.id !== input.id; }),
+        "同じ名前の習慣があります（隠した習慣も含みます）");
+      need(calc.isMark(mark), "印は1文字で入れてください");
+      need(isWhole(input.weeklyGoal, 1, 7), "週の目標は1〜7回にしてください");
+      var base;
+      if (input.id) {
+        base = findHabit(s, input.id);
+      } else {
+        var order = Math.max.apply(null, s.habits.map(function (h) { return h.order; })) + 1;
+        base = { id: crypto.randomUUID(), color: order % 8, order: order, visible: true, hasDistance: false };
+      }
+      saved = Object.assign({}, base, { name: name, mark: mark, weeklyGoal: input.weeklyGoal });
+      return { putHabits: [saved] };
+    });
+    return saved;
+  }
+
+  // 隠したことで1日の目標が多すぎるようになったら、表示中の習慣の数まで下げる
+  async function setVisible(id, visible) {
+    var loweredTo = null;
+    await update(function (s) {
+      var habit = Object.assign({}, findHabit(s, id), { visible: visible });
+      var count = visibleCount(s.habits.map(function (h) { return h.id === id ? habit : h; }));
+      need(count >= 1, "最後の1つは隠せません");
+      if (s.settings.dailyGoal <= count) return { putHabits: [habit] };
+      loweredTo = count;
+      return { putHabits: [habit], settings: Object.assign({}, s.settings, { dailyGoal: count }) };
+    });
+    return { loweredTo: loweredTo };
+  }
+
+  function saveSettings(input) {
+    return update(function (s) {
+      var settings = Object.assign({}, s.settings);
+      if ("courseM" in input) {
+        need(isDistance(input.courseM), "距離が正しくありません");
+        settings.courseM = input.courseM;
+      }
+      if ("dailyGoal" in input) {
+        need(isWhole(input.dailyGoal, 1, visibleCount(s.habits)), "1日の目標は、1から表示中の習慣の数までにしてください");
+        settings.dailyGoal = input.dailyGoal;
+      }
+      if ("lastExportDate" in input) settings.lastExportDate = input.lastExportDate;
+      return { settings: settings };
+    });
+  }
+
+  return { state: function () { return current; }, load: load, update: update, start: start, toggle: toggle,
+           restoreCheck: restoreCheck, setDistance: setDistance, saveHabit: saveHabit,
+           setVisible: setVisible, saveSettings: saveSettings };
+})();
+
+// ---- バックアップ ----
+HC.backup = (function () {
+  var calc = HC.calc, APP = "hanabi-check", VERSION = 1;
+
+  function need(ok, what) {
+    if (!ok) throw new Error("バックアップの中身が正しくありません: " + what);
+  }
+  function isObject(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+  function isText(v) { return typeof v === "string" && v !== ""; }
+  function isDate(v) { return typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) && calc.addDays(v, 0) === v; }
+  function isDateOrNull(v) { return v === null || isDate(v); }
+  function unique(list, what) { need(new Set(list).size === list.length, what + "の重複"); }
+
+  // 全部を確かめて、使う項目だけを取り出す（未来の日付は、時計がずれていた記録も戻せるように受け付ける）
+  function check(d) {
+    need(isObject(d) && d.app === APP && d.version === VERSION, "アプリか版");
+    need(isDate(d.createdDate), "書き出した日");
+    need(Array.isArray(d.habits) && Array.isArray(d.checks) && isObject(d.settings), "全体の形");
+
+    var habits = d.habits.map(function (h) {
+      need(isObject(h) && isText(h.id) && isText(h.name) && calc.isName(h.name) && isText(h.mark) && calc.isMark(h.mark)
+        && calc.isWhole(h.color, 0, 7) && calc.isWhole(h.order, 0, Number.MAX_SAFE_INTEGER)
+        && calc.isWhole(h.weeklyGoal, 1, 7) && typeof h.visible === "boolean"
+        && h.hasDistance === (h.id === "running"), "習慣");
+      return { id: h.id, name: h.name, mark: h.mark, color: h.color, order: h.order,
+               weeklyGoal: h.weeklyGoal, visible: h.visible, hasDistance: h.hasDistance };
+    });
+    var ids = habits.map(function (h) { return h.id; });
+    unique(ids, "習慣の id");
+    unique(habits.map(function (h) { return h.name; }), "習慣の名前");
+    need(ids.indexOf("running") >= 0, "ランニング");
+
+    var checks = d.checks.map(function (c) {
+      need(isObject(c) && ids.indexOf(c.habitId) >= 0 && isDate(c.date) && c.key === c.habitId + "|" + c.date
+        && (c.habitId === "running" ? calc.isDistance(c.distanceM) : c.distanceM === null), "チェック");
+      return { key: c.key, habitId: c.habitId, date: c.date, distanceM: c.distanceM };
+    });
+    unique(checks.map(function (c) { return c.key; }), "チェック");
+
+    var s = d.settings, visible = habits.filter(function (h) { return h.visible; }).length;
+    need((s.courseM === null || calc.isDistance(s.courseM)) && calc.isWhole(s.dailyGoal, 1, visible)
+      && isDateOrNull(s.lastFireworksDate) && isDateOrNull(s.lastExportDate), "設定");
+    return { createdDate: d.createdDate, state: { habits: habits, checks: checks, settings: {
+      courseM: s.courseM, dailyGoal: s.dailyGoal,
+      lastFireworksDate: s.lastFireworksDate, lastExportDate: s.lastExportDate } } };
+  }
+
+  async function read(file) { return check(JSON.parse(await file.text())); }
+
+  async function make() {
+    var state = await HC.db.load(), today = calc.today();
+    var data = { app: APP, version: VERSION, createdDate: today,
+                 habits: state.habits, checks: state.checks, settings: state.settings };
+    var file = new File([JSON.stringify(data, null, 1)], APP + "-" + today + ".json", { type: "application/json" });
+    await read(file); // 読み込めるファイルになっているか、渡す前に確かめる
+    return file;
+  }
+
+  // 名前の後ろに番号をつける（12文字に収まらなければ、元の名前の後ろを短くする）
+  function numbered(name, used) {
+    for (var n = 2; ; n++) {
+      var tail = " " + n, next = calc.chars(name).slice(0, 12 - tail.length).join("").trimEnd() + tail;
+      if (!used.has(next)) return next;
+    }
+  }
+
+  // どう変えるかを決める（まだ書き込まない）。チェックが1件もなければ置き換え、あれば足りないものだけを足す
+  function plan(current, incoming) {
+    if (!current || !current.checks.length) {
+      return { mode: "replace", addedHabits: incoming.habits.length, addedChecks: incoming.checks.length,
+               change: { clear: true, putHabits: incoming.habits, putChecks: incoming.checks, settings: incoming.settings } };
+    }
+    var ids = new Set(current.habits.map(function (h) { return h.id; }));
+    var keys = new Set(current.checks.map(function (c) { return c.key; }));
+    var names = new Set(current.habits.map(function (h) { return h.name; }));
+    var order = Math.max.apply(null, current.habits.map(function (h) { return h.order; }));
+    var added = incoming.habits.filter(function (h) { return !ids.has(h.id); })
+      .sort(function (a, b) { return a.order - b.order; })
+      .map(function (h) { return Object.assign({}, h, { order: ++order }); });
+    // 先に、そのまま使える名前を決める。残りには、どれとも重ならない番号をつける
+    var same = added.filter(function (h) { return names.has(h.name); });
+    added.forEach(function (h) { names.add(h.name); });
+    same.forEach(function (h) {
+      h.name = numbered(h.name, names);
+      names.add(h.name);
+    });
+    var checks = incoming.checks.filter(function (c) { return !keys.has(c.key); });
+    return { mode: "merge", addedHabits: added.length, addedChecks: checks.length,
+             change: { putHabits: added, putChecks: checks } };
+  }
+
+  // 確認している間に記録が変わることがあるので、書き込む直前の記録で決め直す
+  async function restore(incoming) {
+    var result = null;
+    await HC.act.update(function (current) {
+      result = plan(current, incoming);
+      return result.change;
+    });
+    return { mode: result.mode, addedHabits: result.addedHabits, addedChecks: result.addedChecks };
+  }
+
+  return { make: make, read: read, plan: plan, restore: restore };
+})();
+// ---- 画面 ----
+HC.ui = (function () {
+  var calc = HC.calc, act = HC.act;
+  var KM_ERROR = "0.01〜100 の数字を、小数第2位まで入れてください（例: 2.5）";
+  var DAY_CHANGED = "日付が変わりました。もう一度押してください";
+  var screens = {}, now = { name: null, arg: undefined, date: null };
+  var toastTimer = 0, undoKey = null, dayTimer = 0;
+
+  // 文字は必ず textContent で入る（入力した文字を HTML として扱わない）
+  function el(tag, props) {
+    var node = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      var v = props[k];
+      if (v === undefined || v === null || v === false) return;
+      if (k === "onclick" || k === "onsubmit" || k === "onchange") node[k] = v;
+      else if (k === "testid") node.dataset.testid = v;
+      else node.setAttribute(k, v === true ? "" : v);
+    });
+    node.append.apply(node, Array.prototype.slice.call(arguments, 2).filter(function (x) {
+      return x !== null && x !== undefined;
+    }));
+    return node;
+  }
+  function button(text, onclick, main) {
+    return el("button", { type: "button", class: main ? "btn main" : "btn", onclick: onclick }, text);
+  }
+  function dateText(date) {
+    var p = date.split("-").map(Number);
+    var day = (new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay());
+    return p[1] + "月" + p[2] + "日（" + "日月火水木金土"[day] + "）";
+  }
+
+  // ---- 画面の切り替え ----
+  async function show(name, arg) {
+    now = { name: name, arg: arg, date: calc.today() };
+    document.getElementById("app").replaceChildren(screens[name](arg), tabs(name));
+    window.scrollTo(0, 0);
+  }
+  function tabs(name) {
+    if (["today", "calendar", "day"].indexOf(name) < 0) return "";
+    function tab(text, on, onclick) {
+      return el("button", { type: "button", "aria-current": on ? "page" : null, onclick: onclick }, text);
+    }
+    return el("nav", { "aria-label": "画面の切り替え" }, el("div", {},
+      tab("今日", name === "today", function () { show("today"); }),
+      tab("カレンダー", name !== "today", function () { show("calendar", calc.today().slice(0, 7)); })));
+  }
+  // 今の画面を新しい内容で描き直す（見ている場所・選んでいる所・書きかけの距離は変えない）
+  async function redraw() {
+    var draft = document.querySelector('#app [data-testid="km"]'), data = document.activeElement.dataset;
+    var top = window.scrollY, focused = data.habit ? '[data-habit="' + data.habit + '"]'
+      : data.focus ? '[data-focus="' + data.focus + '"]' : null;
+    await show(now.name, now.arg);
+    window.scrollTo(0, top);
+    var same = focused && document.querySelector(focused);
+    if (same) same.focus({ preventScroll: true });
+    // 記録した距離が変わっていなければ、書きかけの距離を戻す
+    var km = draft && document.querySelector('#app [data-testid="km"]');
+    if (km && km.defaultValue === draft.defaultValue) km.value = draft.value;
+  }
+
+  // 習慣の記録が変わったあとに使う。設定の画面に移っていたら、入力の途中かもしれないので描き直さない
+  async function refresh() {
+    if (now.name !== "settings") await redraw();
+  }
+
+  // ---- 案内・確認・距離の入力 ----
+  function clearToast() {
+    clearTimeout(toastTimer);
+    undoKey = null;
+    document.getElementById("toasts").replaceChildren();
+  }
+  function toast(text, action) {
+    clearToast();
+    document.getElementById("toasts").append(el("div", { class: "toast", testid: "toast" }, el("span", {}, text),
+      action ? el("button", { type: "button", onclick: function () { clearToast(); action.run(); } }, action.label) : null));
+    toastTimer = setTimeout(clearToast, 5000);
+  }
+  function errorText(err) { return err && err.forUser ? err.message : "保存できませんでした"; }
+  function saveFailed(err) {
+    console.warn(err);
+    toast(errorText(err));
+  }
+
+  // content(close) で中身を作り、close(値) で閉じる。Esc などで閉じたときは empty を返す
+  function openDialog(label, empty, content) {
+    return new Promise(function (resolve) {
+      var value = empty, box = el("dialog", { "aria-label": label });
+      box.append(content(function (v) { value = v; box.close(); }));
+      box.addEventListener("close", function () { box.remove(); resolve(value); });
+      document.body.append(box);
+      box.showModal();
+    });
+  }
+  function confirm(text, yes, no) {
+    return openDialog(text, false, function (close) {
+      return el("div", {}, el("p", {}, text), el("div", { class: "stack" },
+        button(yes, function () { close(true); }, true), button(no, function () { close(false); })));
+    });
+  }
+  // 距離の入力欄。read() は m を返す。正しくなければ、入れ方を出して null を返す
+  function kmField(label, value, extra) {
+    var input = el("input", { inputmode: "decimal", autocomplete: "off", testid: "km", value: value });
+    var error = el("p", { class: "error", role: "alert" });
+    return {
+      node: el("div", {}, el("label", { class: "field" }, el("span", { class: "label" }, label),
+        el("span", { class: "in" }, input, " km", extra)), error),
+      read: function () {
+        var meters = calc.parseKm(input.value);
+        error.textContent = meters === null ? KM_ERROR : "";
+        return meters;
+      }
+    };
+  }
+  function askKm() {
+    return openDialog("コースの距離", null, function (close) {
+      var km = kmField("コースの距離");
+      return el("form", { onsubmit: function (e) {
+        e.preventDefault();
+        var meters = km.read();
+        if (meters !== null) close(meters);
+      } }, el("p", {}, "いつも走るコースの距離を入れてください。次からは、押すだけで記録できます。"), km.node,
+        el("div", { class: "stack" }, el("button", { class: "btn main" }, "記録する"),
+          button("やめる", function () { close(null); })));
+    });
+  }
+
+  // ---- 習慣を押したとき ----
+  function undo(check) {
+    act.restoreCheck(check).then(refresh).catch(saveFailed);
+  }
+  // 今日の画面が前の日のままなら、記録せずに今日の画面に変える
+  async function dayChanged(date, from) {
+    if (from !== "today" || date === calc.today()) return false;
+    await show("today");
+    toast(DAY_CHANGED);
+    return true;
+  }
+  async function press(habitId, date, from) {
+    try {
+      if (await dayChanged(date, from)) return;
+      var result = await act.toggle(habitId, date, { from: from });
+      if (result.type === "needDistance") {
+        var meters = await askKm();
+        if (meters === null || await dayChanged(date, from)) return;
+        result = await act.toggle(habitId, date, { from: from, courseM: meters });
+      }
+      if (result.type === "busy") return;
+      await refresh();
+      if (result.type === "unchecked") {
+        toast("取り消しました", { label: "元に戻す", run: function () { undo(result.check); } });
+        undoKey = result.check.key;
+        return;
+      }
+      // つけ直したら、前に取り消した分の［元に戻す］は消す
+      if (undoKey === result.check.key) clearToast();
+      if (from === "today" && result.check.distanceM !== null) {
+        toast(calc.formatKm(result.check.distanceM) + "km を足しました",
+          { label: "距離を直す", run: function () { show("day", date); } });
+      }
+      var pressed = document.querySelector('button[data-habit="' + habitId + '"]');
+      if (pressed && !HC.fireworks.isReduced()) pressed.classList.add("bump");
+      if (result.celebrate) HC.ui.celebrate();
+    } catch (err) {
+      saveFailed(err);
+    }
+  }
+
+  // ---- 最初の設定 ----
+  screens.start = function () {
+    var km = kmField("コースの距離"), buttons = el("div", { class: "stack" });
+    async function begin(courseM) {
+      Array.from(buttons.children).forEach(function (b) { b.disabled = true; });
+      try {
+        await act.start(courseM);
+        await show("today");
+      } catch (err) {
+        Array.from(buttons.children).forEach(function (b) { b.disabled = false; });
+        saveFailed(err);
+      }
+    }
+    buttons.append(el("button", { class: "btn main" }, "始める"), button("あとで決める", function () { begin(null); }));
+    return el("form", { onsubmit: function (e) {
+      e.preventDefault();
+      var meters = km.read();
+      if (meters !== null) begin(meters);
+    } },
+      el("h1", {}, "my習慣"),
+      el("p", {}, "いつも走るコースの距離を入れてください。あとから変えられます。"),
+      km.node, buttons,
+      el("p", { class: "note" }, "ランニング（週2回）とストレッチ（週4回）、1日の目標1つで始めます。"),
+      el("div", { class: "stack" }, restoreButton()));
+  };
+
+  // ---- 今日 ----
+  function isChecked(s, habitId, date) {
+    return s.checks.some(function (c) { return c.habitId === habitId && c.date === date; });
+  }
+  // 今週の回数と距離は、今日の画面だけに出す
+  function habitButton(habit, date, from) {
+    var s = act.state(), on = isChecked(s, habit.id, date);
+    var text = el("span", { class: "text" }, el("span", { class: "line" },
+      el("span", { class: "name" }, habit.name),
+      from !== "today" ? null : el("span", { class: "week" }, "今週 " + calc.weekCount(s.checks, habit.id, date) + "／" + habit.weeklyGoal + "回")));
+    if (habit.hasDistance && from === "today") {
+      text.append(el("span", { class: "km" },
+        s.settings.courseM === null ? null : el("b", {}, "＋" + calc.formatKm(s.settings.courseM) + "km"),
+        el("span", {}, "累計 ", el("strong", { testid: "total" }, calc.formatKm(calc.totalM(s.checks)) + "km")),
+        el("span", {}, "今月 ", el("span", { testid: "month" }, calc.formatKm(calc.monthM(s.checks, date.slice(0, 7))) + "km"))));
+    }
+    return el("button", {
+      type: "button", "data-habit": habit.id, "aria-pressed": String(on),
+      class: "habit color-" + habit.color + (habit.hasDistance ? " run" : "") + (on ? " on" : ""),
+      onclick: function () { press(habit.id, date, from); }
+    }, text, el("span", { class: "dot", "aria-hidden": "true" }));
+  }
+  screens.today = function () {
+    var s = act.state(), date = now.date, count = calc.dayCount(s.checks, date), goal = s.settings.dailyGoal;
+    return el("main", {},
+      el("header", { class: "head" },
+        el("div", { class: "title" }, el("h1", { testid: "date" }, dateText(date)),
+          el("span", { class: count >= goal ? "goal done" : "goal", testid: "goal" },
+            count >= goal ? "今日の目標クリア！" : "今日の目標 " + count + "／" + goal)),
+        button("設定", function () { show("settings"); })),
+      el("div", {}, ...s.habits.filter(function (h) { return h.visible; })
+        .map(function (h) { return habitButton(h, date, "today"); })));
+  };
+
+  // ---- カレンダー ----
+  function monthText(month) { return Number(month.slice(0, 4)) + "年" + Number(month.slice(5)) + "月"; }
+  function mark(habit) { return el("span", { class: "mark color-" + habit.color }, habit.mark); }
+  function dayButton(date) {
+    var s = act.state(), marks = calc.dayMarks(s.habits, s.checks, date);
+    var names = s.habits.filter(function (h) { return isChecked(s, h.id, date); }).map(function (h) { return h.name; });
+    return el("button", {
+      type: "button", "data-date": date, disabled: date > now.date, "aria-current": date === now.date ? "date" : null,
+      "aria-label": [Number(date.slice(5, 7)) + "月" + Number(date.slice(8)) + "日"].concat(names).join("、"),
+      onclick: function () { show("day", date); }
+    }, el("span", { class: "number" }, String(Number(date.slice(8)))),
+      el("span", { class: "marks" }, ...marks.shown.map(mark),
+        marks.rest ? el("span", { class: "rest" }, "＋" + marks.rest) : null));
+  }
+  screens.calendar = function (month) {
+    var s = act.state(), before = calc.addDays(month + "-01", -1).slice(0, 7);
+    var after = calc.addDays(month + "-28", 4).slice(0, 7), next = button("次の月", function () { show("calendar", after); });
+    next.disabled = after > now.date.slice(0, 7);
+    var used = s.habits.filter(function (h) {
+      return h.visible || s.checks.some(function (c) { return c.habitId === h.id && c.date.slice(0, 7) === month; });
+    });
+    return el("main", {},
+      el("header", { class: "head month" }, button("前の月", function () { show("calendar", before); }),
+        el("h1", {}, monthText(month)), next),
+      el("div", { class: "calendar" },
+        ..."月火水木金土日".split("").map(function (d) { return el("span", { class: "weekday", "aria-hidden": "true" }, d); }),
+        ...calc.monthCells(month).map(function (date) { return date ? dayButton(date) : el("span"); })),
+      el("ul", { class: "legend note" }, ...used.map(function (h) { return el("li", {}, mark(h), el("span", {}, h.name)); })));
+  };
+
+  // ---- その日（つけ忘れのチェックと、距離の修正） ----
+  function distanceForm(date, check) {
+    var km = kmField("この日に走った距離", calc.formatKm(check.distanceM), el("button", { class: "btn main" }, "保存"));
+    return el("form", { class: "distance", onsubmit: function (e) {
+      e.preventDefault();
+      var meters = km.read();
+      if (meters === null) return;
+      act.setDistance(date, meters).then(refresh).then(function () { toast("保存しました"); }).catch(saveFailed);
+    } }, km.node);
+  }
+  screens.day = function (date) {
+    var s = act.state(), list = el("div");
+    s.habits.forEach(function (h) {
+      var check = s.checks.find(function (c) { return c.habitId === h.id && c.date === date; });
+      if (!h.visible && !check) return;
+      list.append(habitButton(h, date, "calendar"));
+      if (h.hasDistance && check) list.append(distanceForm(date, check));
+    });
+    return el("main", {},
+      el("header", { class: "head" },
+        button("‹ カレンダーに戻る", function () { show("calendar", date.slice(0, 7)); }), el("h1", {}, dateText(date))),
+      list);
+  };
+
+  // ---- バックアップ ----
+  function longDate(date) { return monthText(date.slice(0, 7)) + Number(date.slice(8)) + "日"; }
+
+  async function restoreFile(file) {
+    var data;
+    try {
+      data = await HC.backup.read(file);
+    } catch (err) {
+      console.warn(err);
+      toast("このファイルは読み込めません。記録は変わっていません");
+      return;
+    }
+    var count = HC.backup.plan(act.state(), data.state);
+    var text = longDate(data.createdDate) + "に書き出したバックアップです（習慣" + data.state.habits.length
+      + "つ、チェック" + data.state.checks.length + "件）。\n";
+    if (count.mode === "merge") {
+      text += "今の記録を残して、習慣を" + count.addedHabits + "つ、チェックを" + count.addedChecks + "件足します。\n"
+        + "書き出したあとに取り消したチェックは、戻ることがあります。";
+    } else {
+      text += act.state() ? "今の習慣と設定を、バックアップの内容に置き換えます。" : "この内容で始めます。";
+    }
+    if (!await confirm(text, "読み込む", "やめる")) return;
+    try {
+      var result = await HC.backup.restore(data.state);
+      if (now.name === "start") await show("today");
+      else await redraw();
+      toast(result.mode === "merge" ? "習慣を" + result.addedHabits + "つ、チェックを" + result.addedChecks + "件足しました"
+        : "バックアップを読み込みました");
+    } catch (err) {
+      console.warn(err);
+      toast(err && err.forUser ? err.message : "読み込めませんでした。記録は変わっていません");
+    }
+  }
+  function restoreButton() {
+    var input = el("input", { type: "file", "data-focus": "restore" });
+    input.onchange = function () {
+      var file = input.files[0];
+      input.value = ""; // 同じファイルを選び直せるように
+      if (file) restoreFile(file);
+    };
+    return el("label", { class: "btn file" }, "バックアップを読み込む", input);
+  }
+
+  function exportBox() {
+    var file = null, useDownload = false, place = el("div"), status = el("p", { class: "note", role: "status" });
+    var last = el("p", { class: "note", testid: "last-export" });
+    function showLast(date) { last.textContent = "最後に書き出した日: " + (date ? longDate(date) : "まだありません"); }
+
+    var makeButton = button("書き出す", async function () {
+      makeButton.disabled = true;
+      place.replaceChildren();
+      try {
+        file = await HC.backup.make();
+        place.replaceChildren(el("div", { class: "stack" }, button("ファイルを保存する", handOver, true)));
+        status.textContent = "できました。［ファイルを保存する］を押してください";
+      } catch (err) {
+        console.warn(err);
+        status.textContent = "書き出せませんでした。アプリを閉じて、もう一度試してください";
+      }
+      makeButton.disabled = false;
+    });
+    function finish(text) {
+      var today = calc.today();
+      status.textContent = text + "。保存できたか確かめてください";
+      act.saveSettings({ lastExportDate: today }).then(function () { showLast(today); }, function (err) { console.warn(err); });
+    }
+    function download() {
+      var url = URL.createObjectURL(file), a = el("a", { href: url, download: file.name });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      finish("ダウンロードを始めました");
+    }
+    // 押した直後に共有の画面を出す（間に待つ処理を入れると、iPhone では開かない）
+    function handOver() {
+      var data = { files: [file] }, save = place.querySelector("button");
+      if (useDownload || typeof navigator.canShare !== "function" || !navigator.canShare(data)) return download();
+      save.disabled = true;
+      navigator.share(data).then(function () { finish("ファイルを渡しました"); }, function (err) {
+        if (err && err.name === "AbortError") return; // 共有をやめた
+        console.warn(err);
+        useDownload = true;
+        status.textContent = "共有の画面を使えませんでした。もう一度［ファイルを保存する］を押してください";
+      }).then(function () { save.disabled = false; });
+    }
+
+    showLast(act.state().settings.lastExportDate);
+    return el("section", {}, el("h2", {}, "バックアップ"),
+      el("p", { class: "note" }, "機種変更やデータの消去で記録が消えることがあります。ときどき書き出してください。"),
+      el("p", { class: "note" }, "記録が入っているので、人に渡さないでください"),
+      last, el("div", { class: "stack" }, makeButton), status, place,
+      el("div", { class: "stack" }, restoreButton()),
+      el("p", { class: "note" }, "チェックの記録があるときに読み込むと、今の記録を残して、足りないものだけを足します。"));
+  }
+
+  // ---- 設定 ----
+  function select(label, values, unit, value, props) {
+    var box = el("select", props, ...values.map(function (n) { return el("option", { value: n }, n + unit); }));
+    box.value = value;
+    return { input: box, node: el("label", { class: "field" }, el("span", { class: "label" }, label), box) };
+  }
+  function range(max) { return Array.from({ length: max }, function (x, i) { return i + 1; }); }
+
+  // 習慣を足す（habit がないとき）・変える。保存したら true を返す
+  function editHabit(habit) {
+    var title = habit ? "習慣を変える" : "習慣を足す";
+    return openDialog(title, false, function (close) {
+      var error = el("p", { class: "error", role: "alert" }), save = el("button", { class: "btn main" }, "保存");
+      var name = el("input", { class: "wide", autocomplete: "off", value: habit && habit.name });
+      var mark = el("input", { autocomplete: "off", value: habit && habit.mark });
+      var goal = select("週の目標", range(7), "回", habit ? habit.weeklyGoal : 1);
+      // 印は、自分で変えるまでは名前の最初の1文字にする
+      var changed = !!habit;
+      mark.oninput = function () { changed = mark.value !== ""; };
+      name.oninput = function () { if (!changed) mark.value = calc.firstChar(name.value); };
+      return el("form", { onsubmit: async function (e) {
+        e.preventDefault();
+        save.disabled = true;
+        try {
+          await act.saveHabit({ id: habit && habit.id, name: name.value, mark: mark.value, weeklyGoal: Number(goal.input.value) });
+          close(true);
+        } catch (err) {
+          console.warn(err);
+          error.textContent = errorText(err);
+          save.disabled = false;
+        }
+      } }, el("h2", {}, title),
+        el("label", { class: "field" }, el("span", { class: "label" }, "名前"), name),
+        el("label", { class: "field" }, el("span", { class: "label" }, "印（1文字）"), mark),
+        goal.node, error,
+        el("div", { class: "stack" }, save, button("やめる", function () { close(false); })));
+    });
+  }
+  async function openEditor(habit) {
+    if (!await editHabit(habit)) return;
+    await redraw();
+    toast("保存しました");
+  }
+  async function changeVisible(habit) {
+    try {
+      var result = await act.setVisible(habit.id, !habit.visible);
+      await redraw();
+      toast(result.loweredTo === null ? "保存しました" : "1日の目標を" + result.loweredTo + "つに変えました");
+    } catch (err) {
+      saveFailed(err);
+    }
+  }
+  function habitItem(habit) {
+    function small(text, focus, onclick) {
+      var b = button(text, onclick);
+      b.setAttribute("aria-label", habit.name + "を" + text);
+      b.dataset.focus = focus + "-" + habit.id;
+      return b;
+    }
+    return el("li", {}, el("span", { class: "mark color-" + habit.color, "aria-hidden": "true" }, habit.mark),
+      el("span", { class: "about" }, el("span", {}, habit.name),
+        el("span", { class: "note" }, "週" + habit.weeklyGoal + "回" + (habit.visible ? "" : "・隠しています"))),
+      el("span", { class: "buttons" },
+        small("変える", "edit", function () { openEditor(habit); }),
+        small(habit.visible ? "隠す" : "表示する", "visible", function () { changeVisible(habit); })));
+  }
+  function saveSetting(input) {
+    return act.saveSettings(input).then(redraw).then(function () { toast("保存しました"); });
+  }
+  screens.settings = function () {
+    var s = act.state(), course = s.settings.courseM;
+    var km = kmField("いつものコースの距離", course === null ? "" : calc.formatKm(course),
+      el("button", { class: "btn main" }, "距離を保存"));
+    var count = s.habits.filter(function (h) { return h.visible; }).length;
+    var goal = select("1日の目標", range(count), "つ", s.settings.dailyGoal, { "data-focus": "goal", onchange: function () {
+      saveSetting({ dailyGoal: Number(goal.input.value) }).catch(function (err) {
+        goal.input.value = s.settings.dailyGoal;
+        saveFailed(err);
+      });
+    } });
+    return el("main", {},
+      el("header", { class: "head" }, button("‹ 今日に戻る", function () { show("today"); }), el("h1", {}, "設定")),
+      el("form", { onsubmit: function (e) {
+        e.preventDefault();
+        var meters = km.read();
+        if (meters !== null) saveSetting({ courseM: meters }).catch(saveFailed);
+      } }, km.node, el("p", { class: "note" }, "変えても、前に記録した距離はそのままです。")),
+      goal.node,
+      el("h2", {}, "習慣"),
+      el("ul", { class: "habits", role: "list" }, ...s.habits.map(habitItem)),
+      el("div", { class: "stack" }, button("＋ 習慣を足す", function () { openEditor(null); })),
+      exportBox(),
+      el("p", { class: "note" }, "このアプリは習慣の記録用です。病気の診断・治療・予防を目的としていません。"));
+  };
+
+  // ---- 日付が変わったとき ----
+  function checkDay() {
+    // その日の画面は、距離を書きかけのことがあるので描き直さない
+    if ((now.name === "today" || now.name === "calendar") && now.date !== calc.today()) redraw();
+    clearTimeout(dayTimer);
+    var d = new Date(), next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    dayTimer = setTimeout(checkDay, next - d + 50);
+  }
+
+  async function open() {
+    try {
+      await act.load();
+    } catch (err) {
+      // 最初の設定を出すと、記録が消えたように見えてしまうので出さない
+      console.warn(err);
+      document.getElementById("app").replaceChildren(el("main", {}, el("h1", {}, "my習慣"),
+        el("p", { role: "alert" }, "記録を開けませんでした。アプリを閉じて、もう一度開いてください。")));
+      return;
+    }
+    await show(act.state() ? "today" : "start");
+    checkDay();
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) checkDay(); });
+  }
+
+  return { screens: screens, el: el, button: button, dateText: dateText, show: show, redraw: redraw, press: press,
+           toast: toast, clearToast: clearToast, saveFailed: saveFailed, confirm: confirm, askKm: askKm, kmField: kmField,
+           habitButton: habitButton, open: open, celebrate: function () {} };
+})();
+
+// ---- 花火 ----
+HC.fireworks = (function () {
+  var COLORS = ["#e8590c", "#f2a900", "#1f9d76", "#2f7de1", "#d6336c"], TIME = 3000, LIFE = 1.5;
+  // 花火が開く場所（画面の幅・高さに対する割合）と、開く時刻（ミリ秒）
+  var BURSTS = [[.3, .3, 0], [.72, .22, 350], [.5, .48, 700], [.25, .6, 1050], [.75, .55, 1400]];
+  var DOTS = 56, turn = 0, messageTimer = 0;
+
+  // iPhone の「視差効果を減らす」などの設定。途中で変わることがあるので、毎回確かめる
+  function isReduced() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
+
+  function message() {
+    var place = document.getElementById("clear"), box = document.createElement("div");
+    box.className = "clear";
+    box.dataset.testid = "clear-message";
+    box.textContent = "今日の目標クリア！";
+    clearTimeout(messageTimer);
+    place.replaceChildren(box);
+    messageTimer = setTimeout(function () { place.replaceChildren(); }, TIME);
+  }
+
+  function draw() {
+    var canvas = document.getElementById("fireworks"), w = innerWidth, h = innerHeight;
+    var scale = Math.min(window.devicePixelRatio || 1, 2), c = canvas.getContext("2d");
+    var mine = ++turn, started = null, dots = [];
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    c.scale(scale, scale);
+    canvas.dataset.running = "true";
+    BURSTS.forEach(function (b, n) {
+      for (var i = 0; i < DOTS; i++) {
+        var angle = Math.PI * 2 * i / DOTS, speed = 50 + Math.random() * 110;
+        dots.push({ x: b[0] * w, y: b[1] * h, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+                    at: b[2], color: COLORS[(n + i % 2) % COLORS.length] });
+      }
+    });
+    function frame(time) {
+      if (mine !== turn) return; // 新しい花火が始まった
+      if (started === null) started = time;
+      var passed = time - started;
+      if (passed >= TIME) {
+        canvas.width = canvas.height = 0;
+        delete canvas.dataset.running;
+        return;
+      }
+      c.clearRect(0, 0, w, h);
+      dots.forEach(function (d) {
+        var t = (passed - d.at) / 1000;
+        if (t < 0 || t > LIFE) return;
+        c.globalAlpha = 1 - t / LIFE;
+        c.fillStyle = d.color;
+        c.beginPath();
+        c.arc(d.x + d.vx * t, d.y + d.vy * t + 45 * t * t, 3.4, 0, Math.PI * 2);
+        c.fill();
+      });
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  return { isReduced: isReduced, run: function () { if (isReduced()) message(); else draw(); } };
+})();
+HC.ui.celebrate = HC.fireworks.run;
+
+HC.ui.open();
+
+// 電波がなくても開けるように
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(function (err) { console.warn("sw.js を登録できませんでした", err); });
+}
+</script>
+</body>
+</html>
