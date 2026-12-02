@@ -648,8 +648,8 @@ HC.ui = (function () {
   // 今の画面を新しい内容で描き直す（見ている場所・選んでいる所・書きかけの距離は変えない）
   async function redraw() {
     var draft = document.querySelector('#app [data-testid="km"]'), data = document.activeElement.dataset;
-    var top = window.scrollY, focused = data.habit ? '[data-habit="' + data.habit + '"]'
-      : data.focus ? '[data-focus="' + data.focus + '"]' : null;
+    var top = window.scrollY, focused = data.habit ? '[data-habit="' + CSS.escape(data.habit) + '"]'
+      : data.focus ? '[data-focus="' + CSS.escape(data.focus) + '"]' : null;
     await show(now.name, now.arg);
     window.scrollTo(0, top);
     var same = focused && document.querySelector(focused);
@@ -758,7 +758,7 @@ HC.ui = (function () {
         toast(calc.formatKm(result.check.distanceM) + "km を足しました",
           { label: "距離を直す", run: function () { show("day", date); } });
       }
-      var pressed = document.querySelector('button[data-habit="' + habitId + '"]');
+      var pressed = document.querySelector('button[data-habit="' + CSS.escape(habitId) + '"]');
       if (pressed && !HC.fireworks.isReduced()) pressed.classList.add("bump");
       if (result.celebrate) HC.ui.celebrate();
     } catch (err) {
